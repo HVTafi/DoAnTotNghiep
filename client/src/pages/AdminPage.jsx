@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../utils/api';
 import './AdminPage.css';
-import { useAuth } from '../state/AuthContext';
+import { useAuth } from '../state/AuthContext.jsx';
 import { 
   BarChartOutlined, DownloadOutlined, ReloadOutlined, LogoutOutlined,
   ShoppingCartOutlined, CheckCircleOutlined, TruckOutlined, CloseCircleOutlined,
@@ -15,6 +15,68 @@ import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
+
+// Helper function to fetch address name from code
+const fetchAddressName = async (type, code, districtCode = null) => {
+  if (!code) return null;
+  
+  // Convert code to string and ensure it's valid
+  const codeStr = String(code).trim();
+  if (!codeStr || codeStr === '0' || codeStr === '') return null;
+  
+  try {
+    let url = '';
+    if (type === 'province') {
+      url = `https://provinces.open-api.vn/api/p/${codeStr}`;
+    } else if (type === 'district') {
+      url = `https://provinces.open-api.vn/api/d/${codeStr}`;
+    } else if (type === 'ward') {
+      // For ward, we can try direct API or fetch from district
+      url = `https://provinces.open-api.vn/api/w/${codeStr}`;
+    }
+    
+    if (!url) return null;
+    
+    const res = await fetch(url);
+    if (!res.ok) {
+      // If direct ward API fails, try fetching from district
+      if (type === 'ward' && districtCode) {
+        try {
+          const districtRes = await fetch(`https://provinces.open-api.vn/api/d/${districtCode}?depth=2`);
+          if (districtRes.ok) {
+            const districtData = await districtRes.json();
+            const ward = districtData.wards?.find(w => String(w.code) === codeStr);
+            if (ward) return ward.name;
+          }
+        } catch (e) {
+          console.error('Error fetching ward from district:', e);
+        }
+      }
+      return null;
+    }
+    
+    const data = await res.json();
+    return data.name || null;
+  } catch (err) {
+    console.error(`Error fetching ${type} name for code ${codeStr}:`, err);
+    
+    // Fallback: try fetching ward from district if direct API fails
+    if (type === 'ward' && districtCode) {
+      try {
+        const districtRes = await fetch(`https://provinces.open-api.vn/api/d/${districtCode}?depth=2`);
+        if (districtRes.ok) {
+          const districtData = await districtRes.json();
+          const ward = districtData.wards?.find(w => String(w.code) === codeStr);
+          if (ward) return ward.name;
+        }
+      } catch (e) {
+        console.error('Error in fallback ward fetch:', e);
+      }
+    }
+    
+    return null;
+  }
+};
 
 export default function AdminPage() {
   const { logout, user } = useAuth();
@@ -40,15 +102,14 @@ export default function AdminPage() {
   const [bestSellersLoading, setBestSellersLoading] = useState(false);
   const [bestSellersPeriod, setBestSellersPeriod] = useState('all');
   
-  // Users management
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(false);
   const [userForm, setUserForm] = useState({ id: null, name: '', email: '', role: 'user', password: '' });
   const [userFormVisible, setUserFormVisible] = useState(false);
   const [userSearch, setUserSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState('');
+  const [addressNames, setAddressNames] = useState({}); // Cache for address names
   
-  // Safety check - after all hooks
   if (!user || user.role !== 'admin') {
     return (
       <div style={{ 
@@ -129,7 +190,7 @@ export default function AdminPage() {
       .finally(() => setUsersLoading(false));
   };
 
-  // Load data based on active menu
+
   useEffect(() => {
     if (activeMenu === 'products') {
       loadProducts();
@@ -141,8 +202,55 @@ export default function AdminPage() {
     } else if (activeMenu === 'users') {
       loadUsers();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeMenu, bestSellersPeriod, userSearch, userRoleFilter]);
+
+  useEffect(() => {
+    if (orders.length === 0 || activeMenu !== 'orders') return;
+    
+    const loadMissingNames = async () => {
+      const newNames = { ...addressNames };
+      let hasNew = false;
+
+      for (const order of orders) {
+        if (!order.shipping) continue;
+        const { province, district, ward, provinceName, districtName, wardName } = order.shipping;
+
+       
+        if (province && !provinceName && !newNames[`province_${province}`]) {
+          const name = await fetchAddressName('province', province);
+          if (name) {
+            newNames[`province_${province}`] = name;
+            hasNew = true;
+          }
+        }
+
+        
+        if (district && !districtName && !newNames[`district_${district}`]) {
+          const name = await fetchAddressName('district', district);
+          if (name) {
+            newNames[`district_${district}`] = name;
+            hasNew = true;
+          }
+        }
+
+       
+        if (ward && !wardName && !newNames[`ward_${ward}`]) {
+          const name = await fetchAddressName('ward', ward, district);
+          if (name) {
+            newNames[`ward_${ward}`] = name;
+            hasNew = true;
+          }
+        }
+      }
+
+      if (hasNew) {
+        setAddressNames(newNames);
+      }
+    };
+
+    loadMissingNames();
+  
+  }, [orders, activeMenu]);
 
   const handleRefresh = () => {
     if (activeMenu === 'products') loadProducts();
@@ -156,7 +264,7 @@ export default function AdminPage() {
     message.success('Đã làm mới dữ liệu');
   };
 
-  // User management functions
+  
   const handleEditUser = (u) => {
     setUserForm({ id: u.id || u._id, name: u.name, email: u.email, role: u.role, password: '' });
     setUserFormVisible(true);
@@ -208,7 +316,6 @@ export default function AdminPage() {
     }
   };
 
-  // Get unique categories from products
   const getCategories = () => {
     const categories = [...new Set(items.map(item => item.category).filter(Boolean))];
     return categories.sort();
@@ -366,10 +473,9 @@ export default function AdminPage() {
     } catch(err){ console.error(err); message.error('Xuất thất bại'); }
   };
 
-  // Calculate revenue stats
+  
   const calculateRevenue = () => {
     if (!stats) return { total: 0, today: 0, week: 0, month: 0 };
-    // Use revenue data from API response
     const total = stats.monthlyRevenueStats?.reduce((sum, item) => sum + (item.total || 0), 0) || 0;
     const today = stats.revenue?.daily || 0;
     const week = stats.revenue?.weekly || 0;
@@ -379,10 +485,9 @@ export default function AdminPage() {
 
   const revenue = calculateRevenue();
 
-  // Calculate order counts by time
+  
   const getOrderCountsByTime = () => {
     if (!stats) return { today: 0, week: 0, month: 0 };
-    // Use orderCounts from API response
     return { 
       today: stats.orderCounts?.daily || 0, 
       week: stats.orderCounts?.weekly || 0, 
@@ -420,9 +525,9 @@ export default function AdminPage() {
         </nav>
       </aside>
 
-      {/* Main Content */}
+     
       <main className="admin-main">
-        {/* Top Header */}
+        
         <header className="admin-header">
           <h1 className="page-title">
             {activeMenu === 'dashboard' && <><BarChartOutlined /> Quản lý Thu nhập</>}
@@ -797,14 +902,28 @@ export default function AdminPage() {
                             <span><b>Trạng thái:</b> {getStatusBadge(o.status)}</span>
                             <span><b>Tổng tiền:</b> {o.totalAmount.toLocaleString('vi-VN')}₫</span>
                           </div>
-                          {o.shipping && (
-                            <div className="shipping-info">
-                              <h4>Địa chỉ giao hàng</h4>
-                              <p><strong>Người nhận:</strong> {o.shipping.name}</p>
-                              <p><strong>Địa chỉ:</strong> {o.shipping.address}, {o.shipping.ward}, {o.shipping.district}, {o.shipping.province}</p>
-                              <p><strong>Số điện thoại:</strong> {o.shipping.phone}</p>
-                            </div>
-                          )}
+                          {o.shipping && (() => {
+                            // Get address names - prefer stored name, then fetched name, fallback to code
+                            const provinceName = o.shipping.provinceName || addressNames[`province_${o.shipping.province}`] || null;
+                            const districtName = o.shipping.districtName || addressNames[`district_${o.shipping.district}`] || null;
+                            const wardName = o.shipping.wardName || addressNames[`ward_${o.shipping.ward}`] || null;
+                            
+                            return (
+                              <div className="shipping-info">
+                                <h4>Địa chỉ giao hàng</h4>
+                                <p><strong>Người nhận:</strong> {o.shipping.name}</p>
+                                <p><strong>Địa chỉ:</strong> {o.shipping.address}</p>
+                                {wardName && <p><strong>Phường/Xã:</strong> {wardName}</p>}
+                                {districtName && <p><strong>Quận/Huyện:</strong> {districtName}</p>}
+                                {provinceName && <p><strong>Tỉnh/TP:</strong> {provinceName}</p>}
+                                {/* Only show code as fallback if we couldn't fetch name */}
+                                {!wardName && o.shipping.ward && <p><strong>Phường/Xã:</strong> {o.shipping.ward}</p>}
+                                {!districtName && o.shipping.district && <p><strong>Quận/Huyện:</strong> {o.shipping.district}</p>}
+                                {!provinceName && o.shipping.province && <p><strong>Tỉnh/TP:</strong> {o.shipping.province}</p>}
+                                <p><strong>Số điện thoại:</strong> {o.shipping.phone}</p>
+                              </div>
+                            );
+                          })()}
                           <div className="order-actions">
                             {showConfirm && <button className="btn-outline" onClick={()=>updateOrderStatus(orderId,{status:"Đã xác nhận"})}>Xác nhận</button>}
                             {showShip && <button className="btn-outline" onClick={()=>updateOrderStatus(orderId,{status:"Đang giao hàng"})}>Giao hàng</button>}

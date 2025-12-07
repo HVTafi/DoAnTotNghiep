@@ -7,7 +7,7 @@ import { Order } from '../models/Order.js';
 
 const router = express.Router();
 
-// Initialize PayPal environment
+
 function environment() {
   const clientId = process.env.PAYPAL_CLIENT_ID?.trim();
   const clientSecret = process.env.PAYPAL_CLIENT_SECRET?.trim();
@@ -35,7 +35,6 @@ function client() {
   return new paypal.core.PayPalHttpClient(env);
 }
 
-// POST /api/paypal/create-payment/:orderId
 router.post('/create-payment/:orderId', requireAuth, async (req, res) => {
   try {
     const { orderId } = req.params;
@@ -56,7 +55,6 @@ router.post('/create-payment/:orderId', requireAuth, async (req, res) => {
       });
     }
 
-    // Find order
     const order = await Order.findById(orderId).populate('user');
 
     if (!order) {
@@ -66,7 +64,7 @@ router.post('/create-payment/:orderId', requireAuth, async (req, res) => {
       });
     }
 
-    // Verify order belongs to user
+
     if (order.user._id.toString() !== req.user.id) {
       return res.status(403).json({
         success: false,
@@ -93,7 +91,6 @@ router.post('/create-payment/:orderId', requireAuth, async (req, res) => {
       });
     }
 
-    // Create PayPal order
     const request = new paypal.orders.OrdersCreateRequest();
     request.prefer('return=representation');
     request.requestBody({
@@ -122,7 +119,6 @@ router.post('/create-payment/:orderId', requireAuth, async (req, res) => {
     if (response.statusCode === 201) {
       const paypalOrderId = response.result.id;
 
-      // Update order with PayPal order ID
       await Order.findByIdAndUpdate(orderId, {
         paypalOrderId: paypalOrderId,
         paymentStatus: 'PENDING'
@@ -160,7 +156,7 @@ router.post('/create-payment/:orderId', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/paypal/capture-payment/:orderId
+
 router.post('/capture-payment/:orderId', requireAuth, async (req, res) => {
   try {
     const { orderId } = req.params;
@@ -182,7 +178,7 @@ router.post('/capture-payment/:orderId', requireAuth, async (req, res) => {
       });
     }
 
-    // Find order
+
     const order = await Order.findById(orderId);
 
     if (!order) {
@@ -192,7 +188,7 @@ router.post('/capture-payment/:orderId', requireAuth, async (req, res) => {
       });
     }
 
-    // Verify order belongs to user
+
     if (order.user.toString() !== req.user.id) {
       return res.status(403).json({
         success: false,
@@ -200,7 +196,6 @@ router.post('/capture-payment/:orderId', requireAuth, async (req, res) => {
       });
     }
 
-    // Capture PayPal order
     const request = new paypal.orders.OrdersCaptureRequest(paypalOrderId);
     request.requestBody({});
 
@@ -211,7 +206,7 @@ router.post('/capture-payment/:orderId', requireAuth, async (req, res) => {
       const transactionId = capture.id;
       const status = capture.status;
 
-      // Update order
+
       await Order.findByIdAndUpdate(orderId, {
         paypalTransactionId: transactionId,
         paypalInfo: response.result,

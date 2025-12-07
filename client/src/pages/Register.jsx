@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../state/AuthContext.jsx'
 import './Register.css'
+
 export default function Register() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -28,34 +28,76 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-wrapper">
-      <div className="auth-card">
-        <h1 className="auth-title">Tạo tài khoản mới</h1>
-        <p className="auth-subtitle">Tham gia để nhận ưu đãi và trải nghiệm tốt nhất</p>
-        <form onSubmit={handleSubmit} className="auth-form">
-          <div className="auth-field">
-            <label className="auth-label">Họ tên</label>
-            <input className="auth-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nguyễn Văn A" required />
-          </div>
-          <div className="auth-field">
-            <label className="auth-label">Email</label>
-            <input className="auth-input" value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="you@example.com" required />
-          </div>
-          <div className="auth-field">
-            <label className="auth-label">Mật khẩu (≥ 6 ký tự)</label>
-            <input className="auth-input" value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="••••••••" required minLength={6} />
-          </div>
-          {error && <div className="auth-error">{error}</div>}
-          <div className="auth-actions">
-            <button type="submit" className="auth-button" disabled={loading}>{loading ? 'Đang xử lý...' : 'Đăng ký'}</button>
-            <div className="auth-meta">
-              <span>Đã có tài khoản?</span>
-              <Link className="auth-link" to="/login">Đăng nhập</Link>
+    <div className="register-wrapper">
+      <div className="register-card">
+
+        {/* RIGHT SIDE */}
+        <div className="register-right">
+          <h1 className="register-title">Tạo tài khoản mới</h1>
+          <p className="register-subtitle">Đăng ký để trải nghiệm và mua sắm các sản phẩm chất lượng</p>
+
+          <form onSubmit={handleSubmit}>
+            <div className="register-field">
+              <input
+                className="register-input"
+                placeholder="Họ tên..."
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
             </div>
-          </div>
-        </form>
+
+            <div className="register-field">
+              <input
+                className="register-input"
+                placeholder="Email..."
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="register-field">
+              <input
+                className="register-input"
+                placeholder="Password..."
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={6}
+              />
+            </div>
+
+            {error && <div className="register-error">{error}</div>}
+
+            <button className="register-btn" type="submit" disabled={loading}>
+              {loading ? "Đang xử lý..." : "Đăng ký"}
+            </button>
+          </form>
+
+          <p className="register-bottom">
+            Bạn đã có tài khoản?
+            <Link to="/login" className="register-link">Đăng nhập</Link>
+          </p>
+        </div>
+
+        {/* LEFT SIDE */}
+        <div className="register-left">
+          <img
+            src="https://img.freepik.com/premium-vector/vector-modern-monogram-initial-letter-aaa-logo-design-template_1156881-243.jpg"
+            className="register-logo"
+          />
+
+          <h1 className="register-left-title">Shop AAA</h1>
+
+          <p className="register-left-desc">
+            Gia nhập AAA để bước vào thế giới thời trang tinh tế, nơi mỗi sản phẩm đều mang chuẩn mực chất lượng và phong cách.
+          </p>
+        </div>
+
       </div>
     </div>
   )
 }
-

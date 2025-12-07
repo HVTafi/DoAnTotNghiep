@@ -8,7 +8,7 @@ git add .
 git commit -m "Initial commit - Shop Quần Áo AAA project"
 
 # Add remote repository
-git remote add origin https://github.com/HVTafi/shopAAA.git
+git remote add origin https://github.com/HVTafi/DoAnTotNghiep
 
 # Push to GitHub (first time)
 git push -u origin main

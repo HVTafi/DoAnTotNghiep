@@ -10,7 +10,6 @@ import { useAuth } from './state/AuthContext.jsx'
 import { CartProvider } from './state/CartContext.jsx'
 import Header from './components/Header.jsx'
 import Footer from './components/Footer.jsx'
-import ChatBox from './components/ChatBox.jsx'
 import Home from './pages/Home.jsx'
 import Products from './pages/Products.jsx'
 
@@ -72,7 +71,6 @@ function AppContent() {
           <Route path="*" element={<Navigate to="/" />} />
       </Routes>
       {!isAdminPage && <Footer />}
-      {user?.role !== 'admin' && !isAdminPage && <ChatBox />}
     </div>
   )
 }

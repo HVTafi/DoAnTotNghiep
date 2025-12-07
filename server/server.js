@@ -26,7 +26,6 @@ import productRoutes from './src/routes/products.js';
 import cartRoutes from './src/routes/cart.js';
 import ordersRoutes from './src/routes/orders.js';
 import paypalRoutes from './src/routes/paypal.js';
-import chatbotRoute from './src/routes/chatbot.js';
 import usersRoutes from './src/routes/users.js';
 import { seedAdmin } from './src/config/seedAdmin.js';
 
@@ -43,7 +42,6 @@ app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', ordersRoutes);
 app.use('/api/paypal', paypalRoutes);
-app.use('/api/chatbot', chatbotRoute);
 app.use('/api/users', usersRoutes);
 console.log('✅ Users routes registered at /api/users');
 app.get('/', (req, res) => res.send('Backend server is running 🚀'));

@@ -438,46 +438,63 @@ export default function CheckoutFull() {
           onChange={(e) => setShipping({ ...shipping, phone: e.target.value })}
         />
 
-        <label>Tỉnh / Thành phố</label>
         <select
-          value={shipping.province}
-          onChange={(e) =>
-            setShipping({ ...shipping, province: e.target.value })
-          }
-        >
-          <option value="">Chọn tỉnh</option>
-          {provinces.map((p) => (
-            <option key={p.code} value={p.code}>{p.name}</option>
-          ))}
-        </select>
+  value={shipping.province}
+  onChange={(e) => {
+    const selected = provinces.find(p => p.code == e.target.value);
+    setShipping({
+      ...shipping,
+      province: selected.code,      // ✔ Lưu code để fetch API
+      provinceName: selected.name   // ✔ Lưu tên để submit
+    });
+  }}
+>
+  <option value="">Chọn tỉnh</option>
+  {provinces.map((p) => (
+    <option key={p.code} value={p.code}>{p.name}</option>
+  ))}
+</select>
+
 
         <label>Quận / Huyện</label>
-        <select
-          value={shipping.district}
-          disabled={!shipping.province}
-          onChange={(e) =>
-            setShipping({ ...shipping, district: e.target.value })
-          }
-        >
-          <option value="">Chọn huyện</option>
-          {districts.map((d) => (
-            <option key={d.code} value={d.code}>{d.name}</option>
-          ))}
-        </select>
+<select
+  value={shipping.district}
+  disabled={!shipping.province}
+  onChange={(e) => {
+    const selected = districts.find(d => d.code == e.target.value);
+    setShipping({
+      ...shipping,
+      district: selected.code,      // ✔ đúng để fetch API
+      districtName: selected.name 
+    });
+  }}
+>
+  <option value="">Chọn huyện</option>
+  {districts.map((d) => (
+    <option key={d.code} value={d.code}>{d.name}</option>
+  ))}
+</select>
+
 
         <label>Phường / Xã</label>
-        <select
-          value={shipping.ward}
-          disabled={!shipping.district}
-          onChange={(e) =>
-            setShipping({ ...shipping, ward: e.target.value })
-          }
-        >
-          <option value="">Chọn xã</option>
-          {wards.map((w) => (
-            <option key={w.code} value={w.code}>{w.name}</option>
-          ))}
-        </select>
+<select
+  value={shipping.ward}
+  disabled={!shipping.district}
+  onChange={(e) => {
+    const selected = wards.find(w => w.code == e.target.value);
+    setShipping({
+      ...shipping,
+      ward: selected.code,     // ✔ dùng đúng code
+      wardName: selected.name
+    });
+  }}
+>
+  <option value="">Chọn xã</option>
+  {wards.map((w) => (
+    <option key={w.code} value={w.code}>{w.name}</option>
+  ))}
+</select>
+
 
         <label>Số nhà, đường</label>
         <input

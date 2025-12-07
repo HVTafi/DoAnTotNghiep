@@ -51,8 +51,11 @@ const orderSchema = new mongoose.Schema(
       phone: { type: String, required: true },
       address: { type: String, required: true },
       province: { type: String, default: "" },
+      provinceName: { type: String, default: "" },
       district: { type: String, default: "" },
+      districtName: { type: String, default: "" },
       ward: { type: String, default: "" },
+      wardName: { type: String, default: "" },
     },
 
     cancelReason: { type: String, default: "" },
